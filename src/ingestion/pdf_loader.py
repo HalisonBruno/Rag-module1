@@ -1,6 +1,6 @@
 """
-Extração de texto de PDFs locais.
-Tenta unstructured primeiro (melhor qualidade), cai para pypdf como fallback.
+Local PDF text extraction.
+Tries unstructured first (better quality), falls back to pypdf.
 """
 import os
 from pathlib import Path
@@ -17,7 +17,7 @@ class RawDocument:
 
 
 def extract_pdf_text(file_path: Path) -> str:
-    """Extrai texto de um PDF. Tenta unstructured, fallback para pypdf."""
+    """Extracts text from a PDF. Tries unstructured, falls back to pypdf."""
     try:
         from unstructured.partition.pdf import partition_pdf
         elements = partition_pdf(filename=str(file_path))
@@ -37,7 +37,7 @@ def extract_pdf_text(file_path: Path) -> str:
 
 
 def clean_text(text: str) -> str:
-    """Remove ruído comum: espaços duplos, quebras excessivas, caracteres inválidos."""
+    """Removes common noise: double spaces, excessive line breaks, invalid characters."""
     import re
     text = re.sub(r'\n{3,}', '\n\n', text)
     text = re.sub(r' {2,}', ' ', text)
@@ -46,10 +46,10 @@ def clean_text(text: str) -> str:
 
 
 def load_pdfs_from_dir(input_dir: str = PDF_INPUT_DIR) -> Iterator[RawDocument]:
-    """Itera sobre todos os PDFs do diretório e retorna documentos extraídos."""
+    """Iterates over all PDFs in a directory and yields extracted documents."""
     input_path = Path(input_dir)
     if not input_path.exists():
-        raise FileNotFoundError(f"Diretório não encontrado: {input_dir}")
+        raise FileNotFoundError(f"Directory not found: {input_dir}")
 
     pdf_files = [
         f for f in input_path.rglob("*")
@@ -57,7 +57,7 @@ def load_pdfs_from_dir(input_dir: str = PDF_INPUT_DIR) -> Iterator[RawDocument]:
     ]
 
     if not pdf_files:
-        print(f"[aviso] Nenhum PDF encontrado em: {input_dir}")
+        print(f"[warning] No PDFs found in: {input_dir}")
         return
 
     for pdf_file in pdf_files:
@@ -66,7 +66,7 @@ def load_pdfs_from_dir(input_dir: str = PDF_INPUT_DIR) -> Iterator[RawDocument]:
             clean = clean_text(raw_text)
 
             if len(clean) < 100:
-                print(f"[aviso] PDF muito curto ou vazio: {pdf_file.name}")
+                print(f"[warning] PDF too short or empty: {pdf_file.name}")
                 continue
 
             yield RawDocument(
@@ -78,7 +78,7 @@ def load_pdfs_from_dir(input_dir: str = PDF_INPUT_DIR) -> Iterator[RawDocument]:
                     "file_size_kb": round(pdf_file.stat().st_size / 1024, 1),
                 }
             )
-            print(f"[ok] Extraído: {pdf_file.name} ({len(clean)} chars)")
+            print(f"[ok] Extracted: {pdf_file.name} ({len(clean)} chars)")
 
         except Exception as e:
-            print(f"[erro] Falha ao processar {pdf_file.name}: {e}")
+            print(f"[error] Failed to process {pdf_file.name}: {e}")

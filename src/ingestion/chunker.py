@@ -1,6 +1,6 @@
 """
-Chunking de texto para RAG.
-Usa RecursiveCharacterTextSplitter com contagem por tokens (tiktoken).
+Text chunking for RAG.
+Uses RecursiveCharacterTextSplitter with token counting via tiktoken.
 """
 from dataclasses import dataclass
 from typing import Iterator
@@ -15,11 +15,11 @@ from src.ingestion.pdf_loader import RawDocument
 @dataclass
 class Chunk:
     content: str
-    metadata: dict  # herda do documento + chunk_index, chunk_total, token_count
+    metadata: dict  # inherited from document + chunk_index, chunk_total, token_count
 
 
 def count_tokens(text: str, model: str = "text-embedding-3-small") -> int:
-    """Conta tokens de um texto usando o tokenizador da OpenAI."""
+    """Counts tokens in a text using the OpenAI tokenizer."""
     try:
         enc = tiktoken.encoding_for_model(model)
     except KeyError:
@@ -28,7 +28,7 @@ def count_tokens(text: str, model: str = "text-embedding-3-small") -> int:
 
 
 def build_splitter() -> RecursiveCharacterTextSplitter:
-    """Cria o splitter com contagem por tokens."""
+    """Creates the splitter with token-based counting."""
     try:
         enc = tiktoken.encoding_for_model(EMBEDDING_MODEL)
     except KeyError:
@@ -50,8 +50,8 @@ _splitter = build_splitter()
 
 def chunk_document(doc: RawDocument) -> Iterator[Chunk]:
     """
-    Divide um RawDocument em chunks, descartando trechos muito curtos.
-    Cada chunk herda os metadados do documento original.
+    Splits a RawDocument into chunks, discarding chunks that are too short.
+    Each chunk inherits the metadata from the original document.
     """
     raw_chunks = _splitter.split_text(doc.content)
     valid_chunks = [c for c in raw_chunks if len(c.strip()) >= CHUNK_MIN_LENGTH]
@@ -70,7 +70,7 @@ def chunk_document(doc: RawDocument) -> Iterator[Chunk]:
 
 
 def chunk_documents(docs: list[RawDocument]) -> list[Chunk]:
-    """Chunka uma lista de documentos e retorna todos os chunks."""
+    """Chunks a list of documents and returns all chunks."""
     all_chunks = []
     for doc in docs:
         chunks = list(chunk_document(doc))

@@ -1,6 +1,6 @@
 """
-Loader para Google Drive.
-Autentica via OAuth2, lista PDFs de uma pasta e faz download para extração.
+Google Drive loader.
+Authenticates via OAuth2, lists PDFs from a folder, and downloads them for extraction.
 """
 import io
 import os
@@ -13,7 +13,7 @@ from src.ingestion.pdf_loader import extract_pdf_text, clean_text, RawDocument
 
 
 def get_drive_service():
-    """Autentica e retorna o cliente do Google Drive."""
+    """Authenticates and returns the Google Drive client."""
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
     from google.auth.transport.requests import Request
@@ -40,7 +40,7 @@ def get_drive_service():
 
 
 def list_pdfs_in_folder(service, folder_id: str) -> list[dict]:
-    """Lista todos os PDFs em uma pasta do Drive (incluindo subpastas)."""
+    """Lists all PDFs in a Drive folder."""
     query = f"'{folder_id}' in parents and mimeType='application/pdf' and trashed=false"
     results = []
     page_token = None
@@ -62,7 +62,7 @@ def list_pdfs_in_folder(service, folder_id: str) -> list[dict]:
 
 
 def download_and_extract(service, file_id: str, filename: str) -> str:
-    """Faz download de um arquivo do Drive e extrai o texto."""
+    """Downloads a Drive file and extracts its text."""
     from googleapiclient.http import MediaIoBaseDownload
 
     request = service.files().get_media(fileId=file_id)
@@ -73,7 +73,6 @@ def download_and_extract(service, file_id: str, filename: str) -> str:
     while not done:
         _, done = downloader.next_chunk()
 
-    # salva em temp para usar o extrator de PDF
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
         tmp.write(buffer.getvalue())
         tmp_path = Path(tmp.name)
@@ -87,9 +86,9 @@ def download_and_extract(service, file_id: str, filename: str) -> str:
 
 def load_pdfs_from_drive(folder_id: str) -> Iterator[RawDocument]:
     """
-    Itera sobre PDFs em uma pasta do Google Drive.
+    Iterates over PDFs in a Google Drive folder.
 
-    Uso:
+    Usage:
         for doc in load_pdfs_from_drive("1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs"):
             print(doc.metadata["filename"])
     """
@@ -97,7 +96,7 @@ def load_pdfs_from_drive(folder_id: str) -> Iterator[RawDocument]:
     files = list_pdfs_in_folder(service, folder_id)
 
     if not files:
-        print(f"[aviso] Nenhum PDF encontrado na pasta: {folder_id}")
+        print(f"[warning] No PDFs found in folder: {folder_id}")
         return
 
     for file in files:
@@ -105,7 +104,7 @@ def load_pdfs_from_drive(folder_id: str) -> Iterator[RawDocument]:
             content = download_and_extract(service, file["id"], file["name"])
 
             if len(content) < 100:
-                print(f"[aviso] Arquivo muito curto: {file['name']}")
+                print(f"[warning] File too short: {file['name']}")
                 continue
 
             yield RawDocument(
@@ -121,4 +120,4 @@ def load_pdfs_from_drive(folder_id: str) -> Iterator[RawDocument]:
             print(f"[ok] Drive: {file['name']}")
 
         except Exception as e:
-            print(f"[erro] Falha ao processar {file['name']}: {e}")
+            print(f"[error] Failed to process {file['name']}: {e}")

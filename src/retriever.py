@@ -1,41 +1,41 @@
 """
-Interface pública do Módulo 1.
+Public interface for Module 1.
 
-Esta é a única função que o Módulo 2 precisa importar:
+This is the only function Module 2 needs to import:
 
-    from src.retriever import buscar
+    from src.retriever import search
 
-    resultados = buscar("como solicitar reembolso?", top_k=5)
+    results = search("how to request a reimbursement?", top_k=5)
 """
 from typing import Optional
 
 from src.embeddings.openai_embedder import embed_texts
-from src.vectordb.supabase_client import search
+from src.vectordb.supabase_client import search as _search
 
 
-def buscar(
+def search(
     query: str,
     top_k: int = 5,
     threshold: float = 0.7,
-    filtro_fonte: Optional[str] = None,
+    source_filter: Optional[str] = None,
 ) -> list[dict]:
     """
-    Busca os trechos mais relevantes para uma query em linguagem natural.
+    Searches for the most relevant chunks for a natural language query.
 
     Args:
-        query:        pergunta ou texto da busca
-        top_k:        número máximo de resultados (padrão: 5)
-        threshold:    score mínimo de similaridade 0–1 (padrão: 0.7)
-        filtro_fonte: filtra por fonte — "local_pdf" | "google_drive" | None
+        query:         question or search text
+        top_k:         maximum number of results (default: 5)
+        threshold:     minimum similarity score 0–1 (default: 0.7)
+        source_filter: filter by source — "local_pdf" | "google_drive" | None
 
     Returns:
-        Lista de dicts ordenada por relevância:
+        List of dicts sorted by relevance:
         [
             {
-                "content":    "trecho do documento...",
+                "content":    "document excerpt...",
                 "similarity": 0.92,
                 "metadata": {
-                    "filename":    "manual_rh.pdf",
+                    "filename":    "manual.pdf",
                     "source":      "local_pdf",
                     "chunk_index": 3,
                     ...
@@ -44,20 +44,18 @@ def buscar(
             ...
         ]
 
-    Exemplo de uso no Módulo 2:
-        contexto = buscar("política de férias", top_k=3)
-        trechos  = [r["content"] for r in contexto]
-        prompt   = f"Responda com base nos trechos:\\n{'---'.join(trechos)}"
+    Usage in Module 2:
+        context = search("vacation policy", top_k=3)
+        chunks  = [r["content"] for r in context]
+        prompt  = f"Answer based on the following excerpts:\\n{'---'.join(chunks)}"
     """
-    filter_meta = {"source": filtro_fonte} if filtro_fonte else None
+    filter_meta = {"source": source_filter} if source_filter else None
 
     [query_embedding] = embed_texts([query])
 
-    results = search(
+    return _search(
         query_embedding=query_embedding,
         top_k=top_k,
         threshold=threshold,
         filter_metadata=filter_meta,
     )
-
-    return results
