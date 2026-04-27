@@ -9,8 +9,8 @@ This is the only function Module 2 needs to import:
 """
 from typing import Optional
 
-from src.embeddings.openai_embedder import embed_texts
-from src.vectordb.supabase_client import search as _search
+from embeddings.openai_embedder import embed_texts
+from vectordb.supabase_client import search as _search
 
 
 def search(
