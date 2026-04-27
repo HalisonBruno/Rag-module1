@@ -1,0 +1,21 @@
+# Core
+openai>=1.30.0
+supabase>=2.4.0
+python-dotenv>=1.0.0
+
+# Extração de PDF
+pypdf>=4.2.0
+unstructured[pdf]>=0.13.0
+
+# Chunking / tokenização
+tiktoken>=0.7.0
+langchain-text-splitters>=0.2.0
+
+# Google Drive
+google-api-python-client>=2.130.0
+google-auth-httplib2>=0.2.0
+google-auth-oauthlib>=1.2.0
+
+# Utilitários
+tqdm>=4.66.0
+rich>=13.7.0
